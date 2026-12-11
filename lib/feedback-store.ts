@@ -2,7 +2,9 @@ import { createHmac } from "node:crypto";
 import { feedbackAdminPassword } from "@/lib/feedback-access";
 import { type FeedbackCategory, type FeedbackEntry, isFeedbackCategory } from "@/lib/feedback";
 
-const key = "{rfpai-feedback}:";
+const key = process.env.VERCEL_ENV === "preview"
+  ? "{rfpai-feedback-preview}:"
+  : "{rfpai-feedback}:";
 const maximumPerHour = 5;
 const maximumSitePerHour = 60;
 const anonymousLifetime = 3600;
