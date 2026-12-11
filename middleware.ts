@@ -1,10 +1,27 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { canReadFeedback, feedbackAdminPassword } from "@/lib/feedback-access";
 
-export function middleware(req: NextRequest) {
+export async function middleware(req: NextRequest) {
 	const url = req.nextUrl;
 	const pathname = url.pathname;
 	const langParam = url.searchParams.get("lang");
+
+  if (pathname === "/admin/feedback") {
+    const privateHeaders = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" };
+    if (!feedbackAdminPassword()) return new NextResponse(null, { status: 404, headers: privateHeaders });
+    if (!await canReadFeedback(req.headers.get("authorization"))) {
+      return new NextResponse("Authentication required", {
+        status: 401,
+        headers: { ...privateHeaders, "WWW-Authenticate": 'Basic realm="RFPAI Feedback"' },
+      });
+    }
+    const requestHeaders = new Headers(req.headers);
+    requestHeaders.set("x-app-lang", "zh");
+    const response = NextResponse.next({ request: { headers: requestHeaders } });
+    for (const [name, value] of Object.entries(privateHeaders)) response.headers.set(name, value);
+    return response;
+  }
 
 	const isApiRoute = pathname.startsWith("/api") || pathname.startsWith("/trpc");
 	if (isApiRoute) {

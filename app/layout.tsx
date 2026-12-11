@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { FeedbackWidget } from "@/components/FeedbackWidget";
+import { feedbackStorageConfig } from "@/lib/feedback-store";
 import { ProductionAnalytics } from "@/components/ProductionAnalytics";
 import { headers } from "next/headers";
 import { Inter } from "next/font/google";
@@ -52,7 +54,8 @@ export const metadata: Metadata = {
 			      <html lang={htmlLang}>
 			        <body data-clarity-mask="true" className={`${inter.className} bg-slate-50 text-slate-900`}>
 			          <ProductionAnalytics />
-			          {children}
+			          {feedbackStorageConfig() && <FeedbackWidget />}
+                  {children}
 			        </body>
 			      </html>
 			  );
