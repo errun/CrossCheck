@@ -2,7 +2,7 @@
 
 import { CheckCircle2, MessageSquare, X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { feedbackCategories, feedbackMessageLimit, type FeedbackCategory } from "@/lib/feedback";
 
@@ -44,6 +44,8 @@ export function FeedbackWidget() {
   const language = page === "/zh" || page.startsWith("/zh/") ? "zh" : "en";
   const text = copy[language];
   const dialog = useRef<HTMLDialogElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setReady(true); }, []);
   const trigger = useRef<HTMLButtonElement>(null);
   const retry = useRef<{ id: string; payload: string }>();
   const [category, setCategory] = useState<FeedbackCategory | "">("");
@@ -101,8 +103,8 @@ export function FeedbackWidget() {
   return (
     <>
       <div className="flex justify-end px-4 pt-3 sm:h-0 sm:p-0">
-        <Button ref={trigger} type="button" onClick={open}
-          className="h-9 gap-2 rounded-full bg-slate-900 px-4 text-white hover:bg-slate-700 sm:fixed sm:bottom-6 sm:right-6 sm:z-40 sm:h-10 sm:shadow-lg">
+        <Button ref={trigger} type="button" onClick={open} disabled={!ready}
+          className="disabled:invisible h-9 gap-2 rounded-full bg-slate-900 px-4 text-white hover:bg-slate-700 sm:fixed sm:bottom-6 sm:right-6 sm:z-40 sm:h-10 sm:shadow-lg">
           <MessageSquare className="h-4 w-4" aria-hidden="true" />
           {text.label}
         </Button>
