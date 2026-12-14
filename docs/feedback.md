@@ -6,10 +6,10 @@
 
 使用 RFPAI 专用的 Redis 数据库，并通过 HTTPS REST 接口连接。三个变量都配置后，留言入口才显示。
 
-- `RFPAI_FEEDBACK_REST_URL` 为数据库的 REST 地址。
-- `RFPAI_FEEDBACK_REST_TOKEN` 为此数据库的服务端令牌。
+- `RFPAI_FEEDBACK_KV_REST_API_URL` 为数据库的 REST 地址。
+- `RFPAI_FEEDBACK_KV_REST_API_TOKEN` 为此数据库的服务端令牌。
 - `RFPAI_FEEDBACK_ADMIN_PASSWORD` 为独立的高强度 ASCII 密码，至少 24 字符。管理员打开 `/admin/feedback`，用户名填 `rfpai`。
 
-验证环境和正式环境应使用各自的数据库与密码。正式站通过 HTTPS 访问管理页。测试可用开发模式下的本机 Redis REST 测试服务。
+正式环境使用项目专用存储。受信任的预览分支使用独立密码，VERCEL_ENV=preview 时使用单独的 Redis 键前缀。正式站通过 HTTPS 访问管理页。测试可用开发模式下的本机 Redis REST 测试服务。
 
 每个提交大小受限，单个来源每小时最多 5 条，全站每小时最多 60 条。同一次提交重试会去重。限流使用短期地址摘要，数据库不保存原始 IP。管理员页面关闭统计脚本和搜索索引。

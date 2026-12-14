@@ -12,8 +12,10 @@ const seenLifetime = 86400;
 export const feedbackPageSize = 20;
 
 export function feedbackStorageConfig() {
-  const token = process.env.RFPAI_FEEDBACK_REST_TOKEN?.trim();
-  const address = process.env.RFPAI_FEEDBACK_REST_URL?.trim();
+  const token = process.env.RFPAI_FEEDBACK_KV_REST_API_TOKEN?.trim()
+    || process.env.RFPAI_FEEDBACK_REST_TOKEN?.trim();
+  const address = process.env.RFPAI_FEEDBACK_KV_REST_API_URL?.trim()
+    || process.env.RFPAI_FEEDBACK_REST_URL?.trim();
   const password = feedbackAdminPassword();
   if (!token || !address || !password) return null;
   try {
