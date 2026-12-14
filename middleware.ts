@@ -2,6 +2,22 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { canReadFeedback, feedbackAdminPassword } from "@/lib/feedback-access";
 
+function browserLanguage(header: string | null) {
+	let preferred = "zh";
+	let highestQuality = 0;
+	for (const item of header?.split(",") ?? []) {
+		const [tag, weight] = item.trim().toLowerCase().split(/\s*;\s*/);
+		const language = tag.split("-")[0];
+		if (language !== "en" && language !== "zh") continue;
+		const quality = weight === undefined ? 1 : Number(weight.match(/^q=([01](?:\.\d{0,3})?)$/)?.[1]);
+		if (quality > highestQuality && quality <= 1) {
+			preferred = language;
+			highestQuality = quality;
+		}
+	}
+	return preferred;
+}
+
 export async function middleware(req: NextRequest) {
 	const url = req.nextUrl;
 	const pathname = url.pathname;
@@ -29,7 +45,7 @@ export async function middleware(req: NextRequest) {
 	}
 
 	const isZhPath = pathname === "/zh" || pathname.startsWith("/zh/");
-	const langCookie = (req.cookies.get("lang")?.value as "zh" | "en" | undefined) || undefined;
+	const langCookie = req.cookies.get("lang")?.value;
 	const isRootPath = pathname === "/";
 
 	if (isZhPath) {
@@ -45,9 +61,14 @@ export async function middleware(req: NextRequest) {
 	// Keep language home pages stable and indexable; preserve old English entry links.
 	if (isRootPath) {
 		const home = url.clone();
-		home.pathname = langParam === "en" || (langParam !== "zh" && langCookie === "en") ? "/en" : "/zh";
+		const selected = [langParam, langCookie].find(value => value === "en" || value === "zh");
+		const language = selected ?? browserLanguage(req.headers.get("accept-language"));
+		home.pathname = "/" + language;
 		home.searchParams.delete("lang");
-		return NextResponse.redirect(home);
+		const response = NextResponse.redirect(home);
+		response.headers.set("Cache-Control", "private, no-store");
+		response.headers.set("Vary", "Accept-Language, Cookie");
+		return response;
 	}
 
 	const requestHeaders = new Headers(req.headers);
