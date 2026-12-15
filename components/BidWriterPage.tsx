@@ -3,6 +3,7 @@
 import { ToolGuide } from '@/components/ToolGuide';
 import { FreeMaterialConsent } from "@/components/FreeMaterialConsent";
 import { useToolJourney } from "@/components/useToolJourney";
+import { ContactEmail } from "@/components/ContactEmail";
 import { uploadValidationMessage } from "@/lib/tool-journey";
 import { useState } from "react";
 import type React from "react";
@@ -868,11 +869,7 @@ export default function BidWriterPage({ lang }: { lang: Language }) {
               {error && (
 	                <div className="mt-2 text-sm text-red-600 bg-red-50 border border-red-100 rounded-md px-3 py-2">
 	                  <p>{error}</p>
-	                  <p className="mt-1 text-xs text-red-500">
-	                    {lang === "zh"
-	                      ? "如果你遇到持续的错误或需要帮助，可以发送邮件到 edwin.z.w@qq.com。"
-	                      : "If you keep seeing errors or need help, you can email me at edwin.z.w@qq.com."}
-	                  </p>
+	                  <p className="mt-1 text-sm"><ContactEmail zh={lang === "zh"} /></p>
 	                </div>
               )}
             </CardContent>

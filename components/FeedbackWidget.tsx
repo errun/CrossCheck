@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2, MessageSquare, X } from "lucide-react";
+import { ContactEmail } from "@/components/ContactEmail";
 import { usePathname } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -121,6 +122,7 @@ export function FeedbackWidget() {
             </Button>
           </div>
           {state !== "received" && <p className="mt-1 text-sm leading-6 text-slate-600">{text.intro}</p>}
+          <p className="mt-1 text-sm leading-6 text-slate-600"><ContactEmail zh={language === "zh"} /></p>
         </div>
         {state === "received" ? (
           <div className="space-y-5 px-5 py-6 sm:px-6">

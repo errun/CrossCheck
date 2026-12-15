@@ -3,6 +3,7 @@
 import { ToolGuide } from '@/components/ToolGuide';
 import { FreeMaterialConsent } from "@/components/FreeMaterialConsent";
 import { useToolJourney } from "@/components/useToolJourney";
+import { ContactEmail } from "@/components/ContactEmail";
 import { uploadValidationMessage } from "@/lib/tool-journey";
 import { useState } from 'react';
 import Link from 'next/link';
@@ -423,14 +424,7 @@ export function HomePage({ lang }: { lang: Language }) {
 				              <AlertCircle className="h-5 w-5 text-rose-600 mt-0.5" />
 				              <div className="text-sm text-rose-700 space-y-2">
 				                <p>{error}</p>
-				                <a
-					                  href="mailto:edwin.z.w@qq.com"
-					                  className="inline-block underline underline-offset-2 text-rose-800 hover:text-rose-900"
-					                >
-					                  {lang === 'zh'
-					                    ? '点击这里给我发邮件：edwin.z.w@qq.com'
-					                    : 'Click here to email me: edwin.z.w@qq.com'}
-					                </a>
+				                <ContactEmail zh={lang === "zh"} />
 					                <div className="pt-1">
 					                  <p className="text-xs mb-1">
 					                    {lang === 'zh'

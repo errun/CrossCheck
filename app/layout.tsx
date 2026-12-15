@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ContactFooter } from "@/components/ContactEmail";
 import { FeedbackWidget } from "@/components/FeedbackWidget";
 import { feedbackStorageConfig } from "@/lib/feedback-store";
 import { ProductionAnalytics } from "@/components/ProductionAnalytics";
@@ -56,6 +57,7 @@ export const metadata: Metadata = {
 			          <ProductionAnalytics />
 			          {feedbackStorageConfig() && <FeedbackWidget />}
                   {children}
+                  <ContactFooter />
 			        </body>
 			      </html>
 			  );
