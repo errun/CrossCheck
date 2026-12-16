@@ -1,5 +1,6 @@
 "use client";
 
+import { MatrixPractice } from "./MatrixPractice";
 import { ToolGuide } from '@/components/ToolGuide';
 import { FreeMaterialConsent } from "@/components/FreeMaterialConsent";
 import { useToolJourney } from "@/components/useToolJourney";
@@ -516,6 +517,7 @@ export default function ComplianceMatrixPage({
               )}
             </div>
 
+            {lang === "en" && <MatrixPractice />}
             <Card
               id="upload"
               className="w-full max-w-2xl mx-auto bg-white border border-slate-200 shadow-2xl rounded-2xl"
@@ -563,6 +565,8 @@ export default function ComplianceMatrixPage({
                   {error && (
                     <div className="text-sm text-rose-700 bg-white border border-rose-200 rounded-md px-3 py-2 space-y-1">
                       <p>{error}</p>
+                      <p>{isZh ? "文件过长时，请按章节另存为较小的文件，保留编号并逐份核对。无法验证生成结果时，可先用空白表格记录原文和出处。" : "For long documents, split by section and keep the original numbering. Review each part. If extraction fails, use a blank workbook to record the clauses and sources."}</p>
+                      <Link href={isZh ? "/zh/templates/compliance-matrix" : "/templates/compliance-matrix"} className="block font-medium underline">{isZh ? "下载 Excel 模板" : "Get the Excel templates"}</Link>
                       <ContactEmail zh={lang === "zh"} />
                       <div className="pt-1">
                         <p className="text-xs mb-1">

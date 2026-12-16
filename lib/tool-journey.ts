@@ -3,9 +3,10 @@ import { boundedMs, safeReason, type ReasonCode, type TrackedTool } from './tele
 type Phase = 'idle' | 'selected' | 'processing' | 'result' | 'failed';
 export function createToolJourney(tool: TrackedTool, lang: 'en' | 'zh', now = () => Date.now()) {
   let phase: Phase = 'idle', started = 0, active = false, reason: ReasonCode = 'UNKNOWN', exited = false, disposed = false;
+  let selection: Record<string, string> = {};
   let attempt = '', server: Record<string, string | number> = {};
   const waits = new Set<string>(), edits = new Set<string>(), exports = new Map<ExportFormat, number>();
-  const event = (stage: Parameters<typeof toolEvent>[1], format?: ExportFormat, p: Record<string, string | number> = {}) => toolEvent(tool, stage, format, { ui_language: lang, phase, ...p });
+  const event = (stage: Parameters<typeof toolEvent>[1], format?: ExportFormat, p: Record<string, string | number> = {}) => toolEvent(tool, stage, format, { ui_language: lang, phase, ...selection, ...p });
   const elapsed = () => Math.max(0, now() - started);
   return {
     view() { disposed = false; event('view'); },
@@ -13,7 +14,8 @@ export function createToolJourney(tool: TrackedTool, lang: 'en' | 'zh', now = ()
       phase = 'selected'; exited = false;
       const lower = file.name.toLowerCase(), input_format = lower.endsWith('.pdf') ? 'pdf' : lower.endsWith('.docx') ? 'docx' : 'other';
       const size_bucket = file.size <= 512 * 1024 ? 'under_512kb' : file.size <= 2 * 1024 * 1024 ? 'under_2mb' : file.size <= 4 * 1024 * 1024 ? 'under_4mb' : 'over_4mb';
-      event('file_selected', undefined, { input_format, size_bucket });
+      selection = { input_format, size_bucket };
+      event('file_selected');
       const code = input_format === 'other' ? 'UNSUPPORTED_FILE' : file.size > 4 * 1024 * 1024 ? 'FILE_TOO_LARGE' : undefined;
       if (code) { phase = 'failed'; event('file_rejected', undefined, { reason_code: code, input_format, size_bucket }); }
       return code;
@@ -34,7 +36,8 @@ export function createToolJourney(tool: TrackedTool, lang: 'en' | 'zh', now = ()
         }
         if (!response.ok) {
           const stage = response.headers.get('x-rfpai-stage'); if (stage && ['request', 'document', 'generation'].includes(stage)) server.failure_stage = stage;
-          const data = await response.clone().json().catch(() => null); reason = safeReason(data?.code);
+          const data = await response.clone().json().catch(() => null); const detail = safeReason(data?.diagnostic);
+          reason = detail === 'UNKNOWN' ? safeReason(data?.code) : detail;
           if (reason === 'UNKNOWN' && response.status === 413) reason = 'FILE_TOO_LARGE';
         }
         return response;

@@ -61,7 +61,13 @@ export function toolEvent(tool: TrackedTool, stage: ToolStage, format?: ExportFo
     clarity?.('event', `rfpai_${tool}_${stage}`);
   } catch { /* Clarity is optional and cannot interrupt the tool. */ }
 }
+const interactions = ['feedback_open', 'feedback_submit', 'feedback_success', 'feedback_failure',
+  'matrix_demo_open', 'matrix_demo_start', 'matrix_demo_complete', 'matrix_demo_export', 'matrix_demo_export_failure'] as const;
+export function interactionEvent(name: typeof interactions[number], language: 'en' | 'zh') {
+  if (!productionAnalytics() || !interactions.includes(name) || !['zh', 'en'].includes(language)) return;
+  emit(name, { ui_language: language, test_mode: testMode() });
+}
 export function resourceEvent(resource: ResourceId, language: 'zh' | 'en') {
   if (!Object.prototype.hasOwnProperty.call(resourceDownloads, resource) || !['zh', 'en'].includes(language)) return;
-  emit('resource_download', { resource, language, ...(productionAnalytics() ? { test_mode: testMode() } : {}) });
+  emit('resource_download', { resource, language, ui_language: language, ...(productionAnalytics() ? { test_mode: testMode() } : {}) });
 }

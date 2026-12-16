@@ -25,14 +25,16 @@ export async function extractComplianceMatrix(text: string, _model = 'default', 
 Return JSON {"items":[{"requirementText":"exact full clause without its clause number","sourceSection":"exact clause label"}]}.
 Preserve the source language, numbers, conditions and negations. Each requirementText must be an exact continuous excerpt (whitespace may differ). Return empty items if there are no mandatory requirements. Output language: ${lang}.
 <document>\n${text}\n</document>`);
-  if (!Array.isArray(result.items) || !result.items.length) invalidResult();
+  if (!Array.isArray(result?.items)) invalidResult('MATRIX_FORMAT');
+  if (!result.items.length) invalidResult('MATRIX_EMPTY');
   const seen = new Set<string>();
   const items: MatrixItem[] = [];
   for (const raw of result.items) {
-    if (typeof raw?.requirementText !== 'string' || raw.requirementText.length < 5) invalidResult();
+    if (typeof raw?.requirementText !== 'string' || raw.requirementText.length < 5) invalidResult('MATRIX_FORMAT');
     const quote = raw.requirementText.trim();
     const page = sourcePage(text, quote);
-    if (page < 0 || !/(必须|应|不得|不接受|须|\bmust\b|\bshall\b|\brequired\b|\bmandatory\b)/i.test(quote)) invalidResult();
+    if (page < 0) invalidResult('MATRIX_SOURCE');
+    if (!/(必须|应|不得|不接受|须|\bmust\b|\bshall\b|\brequired\b|\bmandatory\b)/i.test(quote)) invalidResult('MATRIX_OBLIGATION');
     const key = compact(quote);
     if (seen.has(key)) continue;
     seen.add(key);

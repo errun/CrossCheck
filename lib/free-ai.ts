@@ -1,15 +1,16 @@
+import { safeReason, type ReasonCode } from './telemetry-schema';
 /** All model traffic is restricted to independently verified zero-price endpoints. */
 export const DEFAULT_FREE_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
 export type Feature = 'SCAN' | 'MATRIX' | 'DRAFT';
 
 export class ToolError extends Error {
-  constructor(public code: string, public status: number, public zh: string, public en: string) {
+  constructor(public code: string, public status: number, public zh: string, public en: string, public diagnostic?: ReasonCode) {
     super(code);
   }
 }
 
-export function invalidResult(): never {
-  throw new ToolError('INVALID_AI_RESULT', 502, '结果不完整或无法核实，请稍后重试；本次没有生成完整报告。', 'The result was incomplete or could not be verified. No complete report was produced.');
+export function invalidResult(diagnostic?: ReasonCode): never {
+  throw new ToolError('INVALID_AI_RESULT', 502, '结果不完整或无法核实，请稍后重试；本次没有生成完整报告。', 'The result was incomplete or could not be verified. No complete report was produced.', diagnostic);
 }
 
 export function requirePublicMaterialConsent(form: FormData) {
@@ -19,7 +20,7 @@ export function requirePublicMaterialConsent(form: FormData) {
 export function errorResponse(error: unknown, lang: string) {
   const e = error instanceof ToolError ? error : new ToolError('PROCESSING_FAILED', 502, '文件处理失败，请检查文件是否完整，或稍后重试。', 'Processing failed. Check the document or try again later.');
   // Never return upstream bodies, credentials, document text or stack traces.
-  return { status: e.status, body: { error: lang === 'en' ? e.en : e.zh, code: e.code } };
+  return { status: e.status, body: { error: lang === 'en' ? e.en : e.zh, code: e.code, ...(e.diagnostic ? { diagnostic: safeReason(e.diagnostic) } : {}) } };
 }
 
 let verified: { model: string; until: number } | undefined;
@@ -81,9 +82,9 @@ export async function complete(feature: Feature, prompt: string, json: boolean, 
       throw new ToolError('MODEL_UNAVAILABLE', 503, '免费分析服务暂时不可用，请稍后重试。', 'The free analysis service is temporarily unavailable.');
     }
     let data: any;
-    try { data = await response.json(); } catch { invalidResult(); }
+    try { data = await response.json(); } catch { invalidResult('MODEL_JSON'); }
     const choice = data.choices?.[0];
-    if (choice?.finish_reason !== 'stop' || typeof choice.message?.content !== 'string' || !choice.message.content.trim()) invalidResult();
+    if (choice?.finish_reason !== 'stop' || typeof choice.message?.content !== 'string' || !choice.message.content.trim()) invalidResult('MODEL_INCOMPLETE');
     if (Number(data.usage?.cost || 0) !== 0) invalidResult();
     return choice.message.content.trim();
   }
@@ -92,5 +93,5 @@ export async function complete(feature: Feature, prompt: string, json: boolean, 
 
 export async function jsonResult(feature: Feature, prompt: string): Promise<any> {
   const raw = await complete(feature, prompt, true);
-  try { return JSON.parse(raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')); } catch { return invalidResult(); }
+  try { return JSON.parse(raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')); } catch { return invalidResult('MODEL_JSON'); }
 }

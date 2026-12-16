@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2, MessageSquare, X } from "lucide-react";
+import { interactionEvent } from "@/lib/tool-events";
 import { ContactEmail } from "@/components/ContactEmail";
 import { usePathname } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -61,6 +62,7 @@ export function FeedbackWidget() {
       setMessage("");
     }
     dialog.current?.showModal();
+    interactionEvent("feedback_open", language);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -79,6 +81,7 @@ export function FeedbackWidget() {
     if (retry.current?.payload !== payload) retry.current = { id: crypto.randomUUID(), payload };
     setError("");
     setState("sending");
+    interactionEvent("feedback_submit", language);
 
     try {
       const response = await fetch("/api/feedback", {
@@ -87,13 +90,16 @@ export function FeedbackWidget() {
         body: JSON.stringify({ id: retry.current.id, category, message: value, page, language, website }),
       });
       if (!response.ok) {
+        interactionEvent("feedback_failure", language);
         setError(response.status === 429 ? text.limited : response.status === 400 ? text.invalid : text.unavailable);
         setState("idle");
         return;
       }
       retry.current = undefined;
       setState("received");
+      interactionEvent("feedback_success", language);
     } catch {
+      interactionEvent("feedback_failure", language);
       setError(text.unavailable);
       setState("idle");
     }

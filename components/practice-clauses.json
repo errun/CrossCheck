@@ -1,0 +1,44 @@
+[
+  {
+    "id": "EN-1A",
+    "clause": "1.1",
+    "paragraph": "4",
+    "source": "Clause 1.1 The bidder must include an itemized price schedule. The total price must not exceed USD 150000.",
+    "task": "Include an itemized price schedule."
+  },
+  {
+    "id": "EN-1B",
+    "clause": "1.1",
+    "paragraph": "4",
+    "source": "Clause 1.1 The bidder must include an itemized price schedule. The total price must not exceed USD 150000.",
+    "task": "Keep the total at or below USD 150000."
+  },
+  {
+    "id": "EN-2",
+    "clause": "1.2",
+    "paragraph": "5",
+    "source": "Clause 1.2 Delivery must be completed within 30 days after contract signing.",
+    "task": "Complete delivery within 30 days after contract signing."
+  },
+  {
+    "id": "EN-3",
+    "clause": "1.3",
+    "paragraph": "6",
+    "source": "Clause 1.3 The warranty must be at least 36 months.",
+    "task": "Provide a warranty of at least 36 months."
+  },
+  {
+    "id": "EN-4A",
+    "clause": "1.4",
+    "paragraph": "7",
+    "source": "Clause 1.4 The supplier must respond to incidents within 2 hours and provide a resolution plan within 24 hours.",
+    "task": "Respond to incidents within 2 hours."
+  },
+  {
+    "id": "EN-4B",
+    "clause": "1.4",
+    "paragraph": "7",
+    "source": "Clause 1.4 The supplier must respond to incidents within 2 hours and provide a resolution plan within 24 hours.",
+    "task": "Provide a resolution plan within 24 hours."
+  }
+]
