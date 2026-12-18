@@ -656,7 +656,7 @@ export default function BidWriterPage({ lang }: { lang: Language }) {
           data = await res.json();
         } catch {}
 
-        if (res.status === 413) {
+        if (res.status === 413 && !data?.error) {
           message =
             lang === "zh"
               ? "文件太大，超过当前在线版本的上传大小上限。建议控制在 4MB 以内，或拆分为多个文件后再上传。"
@@ -838,7 +838,7 @@ export default function BidWriterPage({ lang }: { lang: Language }) {
             <CardContent className="space-y-4">
               <label className="flex flex-col items-center justify-center gap-3 border-2 border-dashed border-slate-300 rounded-xl px-4 py-6 cursor-pointer hover:border-blue-500 bg-slate-50/60">
                 <Upload className="w-6 h-6 text-slate-500" />
-                <div className="text-sm font-medium text-slate-800">
+                <div className="max-w-full break-all text-sm font-medium text-slate-800">
                   {rfpFile
                     ? rfpFile.name
                     : lang === "zh"
@@ -861,14 +861,15 @@ export default function BidWriterPage({ lang }: { lang: Language }) {
 	                <FreeMaterialConsent lang={lang} checked={freeConsent} onChange={(checked) => { setFreeConsent(checked); journey.consent(checked); }} />
                   <Button data-clarity-unmask="true" onClick={handleGenerate} disabled={!rfpFile || loading || !freeConsent} size="sm">
 	                  {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-	                  {lang === "zh" ? "生成投标文件草稿" : "Generate bid draft"}
+	                  {error && !draft && rfpFile ? (lang === "zh" ? "重试生成草稿" : "Retry bid draft") : (lang === "zh" ? "生成投标文件草稿" : "Generate bid draft")}
 	                </Button>
                   {loading && <p role="status" className="text-sm text-slate-500">{lang === "zh" ? "正在提取要求并生成待核实草稿，请稍候…" : "Extracting requirements and preparing a draft for review…"}</p>}
 
 	              </div>
               {error && (
 	                <div className="mt-2 text-sm text-red-600 bg-red-50 border border-red-100 rounded-md px-3 py-2">
-	                  <p>{error}</p>
+	                  <p role="alert">{error}</p>
+                    <a href="/samples/sample-bid-draft.docx" download className="block py-2 font-medium underline">{lang === "zh" ? "下载虚构 Word 草稿示例" : "Download a fictional Word draft"}</a>
 	                  <p className="mt-1 text-sm"><ContactEmail zh={lang === "zh"} /></p>
 	                </div>
               )}
@@ -879,16 +880,16 @@ export default function BidWriterPage({ lang }: { lang: Language }) {
 	        {/* 结果展示区 */}
         {draft && (
           <div className="max-w-5xl mx-auto mt-8 space-y-3">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <h2 className="text-lg font-semibold text-slate-900">
                 {lang === "zh" ? "生成的投标文件草稿" : "Generated bid draft"}
               </h2>
-              <div className="flex items-center gap-2">
+              <div className="grid min-w-0 gap-2 sm:flex sm:flex-wrap">
                 <Button
                   variant="outline"
                   size="sm"
                   data-clarity-unmask="true" onClick={handleCopy}
-                  className="inline-flex items-center gap-1"
+                  className="inline-flex min-h-11 items-center gap-1 whitespace-normal"
                 >
                   <ClipboardCopy className="w-4 h-4" />
                   <span>{copied ? (lang === "zh" ? "已复制" : "Copied") : lang === "zh" ? "复制全文" : "Copy all"}</span>
@@ -897,7 +898,7 @@ export default function BidWriterPage({ lang }: { lang: Language }) {
 	                  variant="outline"
 	                  size="sm"
 	                  data-clarity-unmask="true" onClick={handleExportPdf}
-	                  className="inline-flex items-center gap-1"
+	                  className="inline-flex min-h-11 items-center gap-1 whitespace-normal"
 	                >
 	                  <Download className="w-4 h-4" />
 	                  <span>{lang === "zh" ? "打印 / 另存为 PDF" : "Print / Save as PDF"}</span>
@@ -907,7 +908,7 @@ export default function BidWriterPage({ lang }: { lang: Language }) {
                   size="sm"
                   data-clarity-unmask="true" onClick={handleExportDocx}
                   disabled={exporting}
-                  className="inline-flex items-center gap-1"
+                  className="inline-flex min-h-11 items-center gap-1 whitespace-normal"
                 >
                   {exporting ? (
                     <>
@@ -923,7 +924,7 @@ export default function BidWriterPage({ lang }: { lang: Language }) {
                 </Button>
               </div>
             </div>
-            <div className="bg-white border border-slate-200 rounded-xl p-4 max-h-[600px] overflow-auto text-sm whitespace-pre-wrap leading-relaxed text-slate-800">
+            <div className="bg-white border border-slate-200 rounded-xl p-4 max-h-[600px] overflow-auto text-sm whitespace-pre-wrap break-words leading-relaxed text-slate-800">
               {draft}
             </div>
           </div>

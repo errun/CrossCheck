@@ -212,6 +212,7 @@ export default function ComplianceMatrixPage({
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>("");
+  const [reviewNotes, setReviewNotes] = useState<string[]>([]);
   const [items, setItems] = useState<MatrixItem[]>([]);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
 
@@ -372,6 +373,7 @@ export default function ComplianceMatrixPage({
 
       const data = await res.json();
       if (!Array.isArray(data.items) || !data.items.length) { journey.invalidResult(); throw new Error(lang === "zh" ? "未能生成可核实的要求清单，请检查文件或重试。" : "No verifiable requirements were produced."); }
+      setReviewNotes(Array.isArray(data.reviewNotes) ? data.reviewNotes.filter((note: unknown) => typeof note === 'string') : []);
       setItems(data.items as MatrixItem[]);
       journey.success();
     } catch (err: any) {
@@ -544,7 +546,7 @@ export default function ComplianceMatrixPage({
                     />
                     <label
                       htmlFor="rfp-upload"
-                      className="cursor-pointer flex flex-col items-center"
+                      className="cursor-pointer flex flex-col items-center [overflow-wrap:anywhere]"
                     >
                       <FileText className="h-10 w-10 text-slate-400 mb-3" />
                       <p className="text-sm text-slate-600">
@@ -564,22 +566,12 @@ export default function ComplianceMatrixPage({
 
                   {error && (
                     <div className="text-sm text-rose-700 bg-white border border-rose-200 rounded-md px-3 py-2 space-y-1">
-                      <p>{error}</p>
-                      <p>{isZh ? "文件过长时，请按章节另存为较小的文件，保留编号并逐份核对。无法验证生成结果时，可先用空白表格记录原文和出处。" : "For long documents, split by section and keep the original numbering. Review each part. If extraction fails, use a blank workbook to record the clauses and sources."}</p>
-                      <Link href={isZh ? "/zh/templates/compliance-matrix" : "/templates/compliance-matrix"} className="block font-medium underline">{isZh ? "下载 Excel 模板" : "Get the Excel templates"}</Link>
-                      <ContactEmail zh={lang === "zh"} />
-                      <div className="pt-1">
-                        <p className="text-xs mb-1">
-                          {lang === "zh"
-                            ? "也可以微信扫码联系我："
-                            : "Or scan this WeChat QR code to contact me:"}
-                        </p>
-                        <img
-                          src="/wechat-qr.png"
-                          alt="WeChat QR code"
-                          className="h-20 w-20 rounded-md border border-rose-200 bg-white"
-                        />
+                      <p role="alert">{error}</p>
+                      <div className="flex flex-wrap gap-x-4 text-blue-800">
+                        <a download href="/samples/gov-compliance-matrix.xlsx" className="py-2 font-medium underline">{isZh ? "下载 Excel 空表" : "Download blank Excel"}</a>
+                        <a download href="/samples/sample-compliance-matrix.xlsx" className="py-2 font-medium underline">{isZh ? "下载矩阵示例" : "Download sample matrix"}</a>
                       </div>
+                      <ContactEmail zh={lang === "zh"} />
                     </div>
                   )}
 
@@ -587,7 +579,7 @@ export default function ComplianceMatrixPage({
                   <Button
                     data-clarity-unmask="true" onClick={handleGenerate}
                     disabled={!file || loading || !freeConsent}
-                    className="w-full bg-[#0066CC] hover:bg-[#005BB8] text-white"
+                    className="w-full h-auto min-h-11 px-2 whitespace-normal bg-[#0066CC] hover:bg-[#005BB8] text-white"
                     size="lg"
                   >
                     {loading ? (
@@ -600,7 +592,7 @@ export default function ComplianceMatrixPage({
                     ) : (
                       <>
                         <Upload className="mr-2 h-5 w-5" />
-                        {lang === "zh" ? "生成矩阵" : "Generate matrix"}
+                        {error && file && !items.length ? (isZh ? "重试生成矩阵" : "Retry matrix") : (isZh ? "生成矩阵" : "Generate matrix")}
                       </>
                     )}
                   </Button>
@@ -642,7 +634,7 @@ export default function ComplianceMatrixPage({
                       data-clarity-unmask="true" onClick={handleDownloadGov}
                       variant="outline"
                       size="sm"
-                      className="border-slate-200 text-slate-600 hover:border-[#0066CC] hover:text-[#0066CC]"
+                      className="min-h-11 h-auto whitespace-normal border-slate-200 text-slate-600 hover:border-[#0066CC] hover:text-[#0066CC]"
                       disabled={!items.length}
                     >
                       <Download className="mr-2 h-4 w-4" />
@@ -652,7 +644,7 @@ export default function ComplianceMatrixPage({
                       data-clarity-unmask="true" onClick={handleDownloadEnterprise}
                       variant="outline"
                       size="sm"
-                      className="border-slate-200 text-slate-600 hover:border-[#0066CC] hover:text-[#0066CC]"
+                      className="min-h-11 h-auto whitespace-normal border-slate-200 text-slate-600 hover:border-[#0066CC] hover:text-[#0066CC]"
                       disabled={!items.length}
                     >
                       <Download className="mr-2 h-4 w-4" />
@@ -663,8 +655,13 @@ export default function ComplianceMatrixPage({
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="overflow-x-auto">
-                    <Table>
+                  <div className="max-w-full">
+                    <p className="mb-3 text-sm text-slate-600">{isZh ? "请对照原文检查遗漏，另行核实可选项和待澄清事项。" : "Check the original for omissions, optional items and unresolved questions."}</p>
+                    {reviewNotes.length > 0 && <aside data-clarity-mask="true" className="mb-4 space-y-2 rounded-lg bg-amber-50 p-3 text-sm text-slate-800 [overflow-wrap:anywhere]">
+                      <strong>{isZh ? "单独复核，未计入强制条款表" : "Review separately · excluded from the mandatory workbook"}</strong>
+                      {reviewNotes.map((note, i) => <p key={i}>{note}</p>)}
+                    </aside>}
+                    <Table className="max-md:block max-md:[&_thead]:sr-only max-md:[&_tbody]:block max-md:[&_tbody_tr]:block max-md:[&_tbody_tr]:py-3 max-md:[&_td]:block max-md:[&_td]:px-0 max-md:[&_td]:py-1 [overflow-wrap:anywhere]">
                       <TableHeader>
                         <TableRow>
                           <TableHead className="w-24 text-slate-900">
@@ -693,7 +690,7 @@ export default function ComplianceMatrixPage({
                             <TableCell className="text-sm text-slate-600 max-w-xl">
                               {item.requirementText}
                             </TableCell>
-                            <TableCell className="text-sm text-slate-600 whitespace-nowrap">
+                            <TableCell className="text-sm text-slate-600">
                               {[
                                 item.sourceSection,
                                 item.sourcePage ? `p.${item.sourcePage}` : "",
@@ -703,6 +700,7 @@ export default function ComplianceMatrixPage({
                             </TableCell>
                             <TableCell className="text-center">
                               <select
+                                aria-label={(isZh ? "合规性 " : "Compliance ") + item.requirementId}
                                 value={item.complianceStatus ?? ""}
                                 onChange={(e) =>
                                   handleComplianceChange(
@@ -710,7 +708,7 @@ export default function ComplianceMatrixPage({
                                     e.target.value as MatrixItem["complianceStatus"],
                                   )
                                 }
-                                className="mx-auto block h-8 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#0066CC]"
+                                className="mx-auto block min-h-11 max-md:w-full rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#0066CC]"
                               >
                                 <option value="">
                                   {lang === "zh" ? "未选择" : "Unselected"}
@@ -731,6 +729,7 @@ export default function ComplianceMatrixPage({
                             <TableCell>
                               <input
                                 type="text"
+                                aria-label={(isZh ? "备注 " : "Notes ") + item.requirementId}
                                 value={item.commentsNotes ?? ""}
                                 onChange={(e) =>
                                   handleCommentChange(
@@ -743,7 +742,7 @@ export default function ComplianceMatrixPage({
                                     ? "可选：记录补充说明、整改计划等"
                                     : "Optional: notes, remediation plan, proposal reference"
                                 }
-                                className="w-full h-8 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#0066CC]"
+                                className="w-full min-h-11 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#0066CC]"
                               />
                             </TableCell>
                           </TableRow>

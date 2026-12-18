@@ -256,25 +256,10 @@ export function HomePage({ lang }: { lang: Language }) {
 
 			
 			      if (!res.ok) {
-			        let message = t.defaultErrorMessage;
-			
-			        // 413：文件体积超过 Next/代理的上传上限，给出明确提示
-			        if (res.status === 413) {
-			          message =
-			            lang === 'zh'
-			              ? '文件太大，超过当前在线版本的上传大小上限。建议控制在 4MB 以内，或拆分为多个文件后再上传。'
-			              : 'File is too large for the current online version. Please keep it under 4MB or split it into multiple documents.';
-			        } else {
-			          try {
-			            const errorData = await res.json();
-			            if (errorData?.error) {
-			              message = errorData.error;
-			            }
-			          } catch {
-			            // ignore JSON parse error, fallback to 默认提示
-			          }
-			        }
-			        throw new Error(message);
+			        const data = await res.json().catch(() => null);
+              throw new Error(data?.error || (res.status === 413
+                ? (lang === 'zh' ? '文件超过上传上限，请拆分后重试。' : 'Upload too large. Split the file and retry.')
+                : t.defaultErrorMessage));
 			      }
 	
 	      const data = await res.json();
@@ -309,42 +294,25 @@ export function HomePage({ lang }: { lang: Language }) {
 		    <div className="min-h-screen bg-slate-50">
 		      <div className="max-w-6xl mx-auto px-4 py-6 md:py-10 text-slate-900">
 		        {/* 顶部导航：品牌 + 主功能链接 + 语言切换 + 登录 */}
-		        <div className="mb-10 flex items-center justify-between gap-8">
+		        <div className="mb-6 flex items-center justify-between gap-2 md:mb-10 md:gap-8">
 		          <div className="flex items-center gap-3">
-		            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-600 text-white font-bold text-lg shadow-sm">
+		            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white font-bold text-lg shadow-sm">
 		              R
 		            </div>
 		            <div className="leading-tight">
 			              <p className="text-sm font-semibold text-slate-900">{t.appName}</p>
-			              <p className="text-xs text-slate-600">AI RFP &amp; bid compliance copilot</p>
+			              <p className="hidden sm:block text-xs text-slate-600">AI RFP &amp; bid compliance copilot</p>
 			              {APP_VERSION && <p className="text-[10px] text-slate-500 mt-0.5">
 			                {lang === 'zh' ? `版本：${APP_VERSION}` : `Version: ${APP_VERSION}`}
 			              </p>}
 		            </div>
 		          </div>
 		          <div className="flex items-center gap-6">
-		            <nav className="hidden md:flex items-center gap-6 text-sm text-slate-600">
-		              <Link
-		                href={lang === 'zh' ? '/zh' : '/en'}
-		                className="hover:text-slate-900 transition-colors"
-		              >
-		                {lang === 'zh' ? '标书扫描器' : 'Bid Scanner'}
-		              </Link>
-		              <Link
-		                href={lang === 'zh' ? '/zh/compliance-matrix' : '/compliance-matrix'}
-		                className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-700 transition-colors"
-		              >
-		                <span>{lang === 'zh' ? '合规矩阵生成器' : 'Compliance Matrix'}</span>
-		                <span className="rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-		                  NEW
-		                </span>
-		              </Link>
-		            </nav>
 				        <div className="flex items-center gap-4">
 			              <div className="flex justify-center gap-2">
 		                <Link
 		                  href="/zh"
-		                  className={`px-3 py-1 rounded-full text-sm border transition-colors ${
+		                  className={`whitespace-nowrap px-3 py-2 rounded-full text-sm border transition-colors ${
 		                    lang === 'zh'
 		                      ? 'bg-blue-600 text-white border-blue-500 shadow-sm'
 		                      : 'bg-transparent text-slate-600 border-slate-300 hover:border-slate-400'
@@ -354,7 +322,7 @@ export function HomePage({ lang }: { lang: Language }) {
 		                </Link>
 		                <Link
 				                  href="/en"
-		                  className={`px-3 py-1 rounded-full text-sm border transition-colors ${
+		                  className={`whitespace-nowrap px-3 py-2 rounded-full text-sm border transition-colors ${
 		                    lang === 'en'
 		                      ? 'bg-blue-600 text-white border-blue-500 shadow-sm'
 		                      : 'bg-transparent text-slate-600 border-slate-300 hover:border-slate-400'
@@ -369,7 +337,12 @@ export function HomePage({ lang }: { lang: Language }) {
 		        </div>
 
 		        {/* Hero 区域，参考 Raphael 风格，但采用浅色 B2B SaaS 配色 */}
-		        <header className="mb-12 flex flex-col items-center text-center gap-4">
+		        <nav aria-label={lang === 'zh' ? '投标工具' : 'Bid tools'} className="mx-auto mb-6 grid max-w-2xl grid-cols-3 gap-1 text-center text-sm font-semibold text-blue-800">
+              <a href={result || analyzing ? (lang === 'zh' ? '/zh' : '/en') : '#upload'} className="flex min-h-12 items-center justify-center rounded-lg bg-blue-700 px-1 text-white">{lang === 'zh' ? '标书检查' : 'Check bid'}</a>
+              <Link href={lang === 'zh' ? '/zh/compliance-matrix' : '/compliance-matrix'} className="flex min-h-12 items-center justify-center rounded-lg border border-blue-200 bg-white px-1 hover:bg-blue-50">{lang === 'zh' ? '合规矩阵' : 'Compliance matrix'}</Link>
+              <Link href={lang === 'zh' ? '/zh/bid-writer' : '/bid-writer'} className="flex min-h-12 items-center justify-center rounded-lg border border-blue-200 bg-white px-1 hover:bg-blue-50">{lang === 'zh' ? '投标写作' : 'Write bid'}</Link>
+            </nav>
+            <header className="mb-12 flex flex-col items-center text-center gap-4">
 		          <div className="hidden inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-4 py-1 text-xs font-medium text-amber-700 shadow-sm">
 		            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
 		            <span>{lang === 'zh' ? 'RFPAI · 标书检查' : 'AI proposal compliance · Disqualification risk guard'}</span>
@@ -423,7 +396,8 @@ export function HomePage({ lang }: { lang: Language }) {
 			            <div className="bg-rose-50 border border-rose-200 rounded-lg p-4 flex items-start gap-2">
 				              <AlertCircle className="h-5 w-5 text-rose-600 mt-0.5" />
 				              <div className="text-sm text-rose-700 space-y-2">
-				                <p>{error}</p>
+				                <p role="alert">{error}</p>
+                        <a className="block underline" href="/samples/sample-checklist.csv" download>{lang === 'zh' ? '下载检查清单示例' : 'Download a sample checklist'}</a>
 				                <ContactEmail zh={lang === "zh"} />
 					                <div className="pt-1">
 					                  <p className="text-xs mb-1">

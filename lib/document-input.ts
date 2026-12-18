@@ -11,11 +11,14 @@ export async function readDocument(file: File | null): Promise<{ text: string; p
   const isPdf = file.name.toLowerCase().endsWith('.pdf');
   const isDocx = file.name.toLowerCase().endsWith('.docx');
   if (!isPdf && !isDocx) throw new ToolError('UNSUPPORTED_FILE', 400, '仅支持 PDF 和 Word .docx 文件。', 'Only PDF and Word .docx files are supported.');
-  const buffer = Buffer.from(await file.arrayBuffer());
+  const bytes = await file.arrayBuffer();
   let text = '', pages = 0;
   try {
     if (isPdf) {
-      const data = await pdf(buffer, { pagerender: async (page: any) => {
+      // pdf.js relies on copying slice semantics. Buffer.slice() aliases its input.
+      const parse = pdf as unknown as (input: Uint8Array, options: pdf.Options) => Promise<pdf.Result>;
+      let rendered = 0;
+      const data = await parse(new Uint8Array(bytes), { max: 51, pagerender: async (page: any) => {
         const content = await page.getTextContent();
         let y: number | undefined;
         let line = '';
@@ -24,15 +27,17 @@ export async function readDocument(file: File | null): Promise<{ text: string; p
           line += item.str;
           y = item.transform[5];
         }
+        rendered++;
         return `\n[PAGE ${page.pageNumber}]\n${line}\n`;
       } });
       text = data.text; pages = data.numpages;
+      // pdf-parse swallows individual page failures. Reject partial results.
+      if (pages <= 50 && rendered !== pages) throw new Error('Incomplete PDF');
     } else {
-      text = (await mammoth.extractRawText({ buffer })).value;
+      text = (await mammoth.extractRawText({ buffer: Buffer.from(bytes) })).value;
       text = `[SECTION: Word document; page numbers unavailable]\n${text}`;
     }
   } catch { throw new ToolError('INVALID_DOCUMENT', 422, '无法读取文件，请上传完整的文本型 PDF 或 .docx；扫描件需先识别文字。', 'The document could not be read. Use a valid text PDF or .docx; scanned files require OCR.'); }
-  if (text.trim().length < 80) throw new ToolError('NO_DOCUMENT_TEXT', 422, '文件中没有足够的可读取文字，请先识别扫描件文字。', 'The document contains too little readable text. Run OCR first.');
   const tooLong = text.length > MAX_DOCUMENT_CHARS;
   if (tooLong || pages > 50) {
     const both = tooLong && pages > 50;
@@ -41,5 +46,6 @@ export async function readDocument(file: File | null): Promise<{ text: string; p
     throw new ToolError('DOCUMENT_TOO_LONG', 413, zh + '请按章节拆分。本次未生成分析结果。', en + ' Split it by section. No partial analysis was performed.',
       both ? 'LIMIT_BOTH' : tooLong ? 'LIMIT_CHARS' : 'LIMIT_PAGES');
   }
+  if (text.replace(/^\[(?:PAGE \d+|SECTION: Word document; page numbers unavailable)\]$/gm, '').trim().length < 80) throw new ToolError('NO_DOCUMENT_TEXT', 422, '文件中没有足够的可读取文字，请先识别扫描件文字。', 'The document contains too little readable text. Run OCR first.');
   return { text, pages, isPdf };
 }

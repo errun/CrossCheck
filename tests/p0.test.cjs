@@ -50,7 +50,11 @@ test('distinguish page count, character count and both while keeping 413',async(
   const pdfPath=require.resolve('pdf-parse');
   const old=require.cache[pdfPath];
   let numpages=50, text='a'.repeat(60000);
-  require.cache[pdfPath]={exports:async()=>({numpages,text}),loaded:true};
+  require.cache[pdfPath]={exports:async(input, options)=>{
+    assert.equal(Buffer.isBuffer(input),false);
+    for (let n=1;n<=numpages;n++) await options.pagerender({pageNumber:n,getTextContent:async()=>({items:[]})});
+    return {numpages,text};
+  },loaded:true};
   try {
     const {readDocument}=require('../lib/document-input.ts');
     const f=new File(['fixture'],'QA.pdf');

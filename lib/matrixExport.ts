@@ -148,7 +148,7 @@ const applySheetViewFormatting = (
 
 const normalizeCell = (value: unknown) => {
 	if (value === null || value === undefined) return '';
-	return String(value);
+	return String(value).replace(/\r\n?/g, '\n');
 };
 
 const toGovViewRow = (item: MatrixItem): GovViewRow => ({
